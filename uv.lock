@@ -40,7 +40,7 @@ explore = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "totum", git = "https://github.com/tinyhumansai/totum?branch=main" }]
+requires-dist = [{ name = "totum", directory = "/home/ubuntu/work/totum/worktrees/kp-integration" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -235,4 +235,17 @@ wheels = [
 [[package]]
 name = "totum"
 version = "0.10.0"
-source = { git = "https://github.com/tinyhumansai/totum?branch=main#7d2d5b11b2ced3cc68a392f50b5567a566869fe8" }
+source = { directory = "/home/ubuntu/work/totum/worktrees/kp-integration" }
+
+[package.metadata]
+requires-dist = [{ name = "cvxpy", marker = "extra == 'sos'", specifier = ">=1.8" }]
+provides-extras = ["sos"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.11" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-cov", specifier = ">=5" },
+    { name = "pytest-xdist", specifier = ">=3.9" },
+    { name = "ruff", specifier = ">=0.6" },
+]
