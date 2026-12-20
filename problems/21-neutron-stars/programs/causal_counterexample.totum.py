@@ -15,12 +15,10 @@ Floats give: the heaviest star has central pressure 1/5 from below, mass 0.04268
 C = 0.25620, and dM/dp_c = 2.2e-3 > 0 there (a third family of stars).
 
 The scale is as in `causal_maximum_mass`: radius and mass times sqrt(4 pi e0), which removes pi.
-Each star is followed from x0 = 1/100 by a series at the centre (see
-`the_series_errors_are_bounded`), through its dense core to the pressure 1/5, and then through
-the outer layer, which is a star of the first equation of state, from that place to the surface.
-The two pieces are two `reaches` in one theorem. The second assumes a box for the place of the
-jump, and the first proves that box: both read it from the same table row, so they cannot differ.
-(Totum cannot `join` them, as the laws of the two pieces differ.)
+Each star is followed from x0 = 1/100 by a series at the centre (`emerges`), through its dense
+core to the pressure 1/5, and then through the outer layer, which is a star of the first equation
+of state, from that place to the surface. The three pieces are three theorems, put together by
+`handed_over`: each starts from what the one before it shows, and the checker asks that it does.
 
 What is proved, in units of e0:
 
@@ -187,57 +185,35 @@ _JUST_ABOVE = [
 ]
 
 
+def _series(k):
+    """The series of the star at its centre, to the powers of r that its rates need."""
+    a = (2 * _pc + k) * (4 * _pc + k) / 3
+    return [(_p, _pc - a * _r**2 / 2), (_m, _r**3 * (_pc + k) / 3 - a * _r**5 / 10)]
+
+
 @theorem
-def the_series_errors_are_bounded():
-    """Series at the centre. Take k = 1 + jump, so that e = p + k near the centre, and a central
-    pressure P in the box. With A = (2P + k)(4P + k) / 3, the star has, at x0 = 1/100,
+def the_first_branch_is_less_compact_than_0_21_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
 
-        p = P - A x0^2 / 2 + ep,        m = (P + k) x0^3 / 3 - A x0^5 / 10 + em,
-
-    with ep and em between the bounds below. This is what the theorems about stars assume about
-    the start ("at the start" and `given` lines in `totum --evidence`), and this theorem checks
-    the arithmetic of its proof over the whole box. The proof, by the integral equations
-    m(x) = integral of s^2 (p + k) ds and p(x) = P - integral of p', with w = m / x^3
-    and p' = -(2p + k) x (w + p) / (1 - 2 x^2 w) (the star has p' <= 0 and 2 m < x):
-
-    1. p is not increasing, so p <= P, and m <= (P + k) x^3 / 3.
-    2. So |p'| <= x (2P + k)((P + k) / 3 + P) / (1 - 2 x^2 (P + k) / 3), and P - p <= D(x),
-       with D = (2P + k)(4P + k) x^2 / (6 (1 - 2 x^2 (P + k) / 3)). Then m >= x^3 (P + k - D) / 3.
-       (While p >= 0 this holds, and P - D(x0) > 0, so p stays above 0 up to x0.)
-    3. With those, |p'| / x lies between A_lo = (2(P - D) + k)(w_lo + P - D) and
-       A_hi = (2P + k)(w_hi + P) / (1 - 2 x0^2 w_hi), where w_hi = (P + k) / 3 and
-       w_lo = (P + k - D) / 3, all at x0. Integrating, P - A_hi x0^2 / 2 <= p <= P - A_lo x0^2 / 2,
-       and, integrating s^2 (p + k), the same with x0^3 / 3 and A x0^5 / 10 for m.
-
-    Steps 1 to 3 are on paper. The theorem below shows the four bounds hold at every P of each
-    box, which is the algebra of step 3 after A is taken out of A_hi and A_lo.
-    """
-    for pa, pb, k in (
-        [(a, b, 1) for a, b in _FIRST]
-        + [("0.19", "0.195", 1), ("0.195", "0.2", 1)]
-        + [(a, b, 5) for a, b, *_ in _THIRD + _JUST_ABOVE]
-        + [("2.99", "3.01", 5), ("2.95", "2.98", 5), ("3.02", "3.05", 5)]
-    ):
+    for pa, pb in _FIRST:
         pa, pb = exact(pa), exact(pb)
-        lp, hp, lm, hm = _start_errors(pb, k)
-        x0 = _X0
-        with given(_pc >= pa, _pc <= pb):
-            d = (2 * _pc + k) * (4 * _pc + k) * x0**2 / (6 * (1 - 2 * x0**2 * (_pc + k) / 3))
-            a = (2 * _pc + k) * (4 * _pc + k) / 3
-            w_hi = (_pc + k) / 3
-            w_lo = (_pc + k - d) / 3
-            a_hi = (2 * _pc + k) * (w_hi + _pc) / (1 - 2 * x0**2 * w_hi)
-            a_lo = (2 * (_pc - d) + k) * (w_lo + _pc - d)
-            show(-lp - (a_hi - a) * x0**2 / 2 >= 0)
-            show(hp - (a - a_lo) * x0**2 / 2 >= 0)
-            show(-lm - (a_hi - a) * x0**5 / 10 >= 0)
-            show(hm - (a - a_lo) * x0**5 / 10 >= 0)
+        lp, hp, lm, hm = _start_errors(pb, 1)
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(1),
+                clock=_r,
+                series=_series(1),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
     return True
 
 
 @theorem
-def the_first_branch_is_less_compact_than_0_21():
-    """Every star of central pressure 0.05 to 0.19 has a mass below 0.1486 and a compactness below 0.21."""
+def the_first_branch_is_less_compact_than_0_21_outward():
+    """The star from the radius 1/100 outwards."""
+
     for pa, pb in _FIRST:
         pa, pb = exact(pa), exact(pb)
         lp, hp, lm, hm = _start_errors(pb, 1)
@@ -254,7 +230,7 @@ def the_first_branch_is_less_compact_than_0_21():
             reaches(
                 _tov(1),
                 start=_centre_start(1),
-                goal=[_p == 0, _m < exact("0.1486"), _m / _r < exact("0.21")],
+                goal=[_p == 0, _m < exact("0.1486"), _m < exact("0.21") * _r],
                 within=3,
                 digits=12,
                 bends=3,
@@ -263,8 +239,35 @@ def the_first_branch_is_less_compact_than_0_21():
 
 
 @theorem
-def the_stars_just_below_the_jump_are_lighter_than_0_1487():
-    """Central pressure 0.19 to 0.195: the mass is below 0.1487 and the compactness is below 0.21."""
+def the_first_branch_is_less_compact_than_0_21():
+    """Every star of central pressure 0.05 to 0.19 has a mass below 0.1486 and a compactness below 0.21."""
+    return handed_over(
+        the_first_branch_is_less_compact_than_0_21_at_the_centre,
+        the_first_branch_is_less_compact_than_0_21_outward,
+    )
+
+
+@theorem
+def the_stars_just_below_the_jump_are_lighter_than_0_1487_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("0.19"), exact("0.195")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_stars_just_below_the_jump_are_lighter_than_0_1487_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("0.19"), exact("0.195")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -273,7 +276,7 @@ def the_stars_just_below_the_jump_are_lighter_than_0_1487():
         return reaches(
             _tov(1),
             start=_centre_start(1),
-            goal=[_p == 0, _m < exact("0.1487"), _m / _r < exact("0.21")],
+            goal=[_p == 0, _m < exact("0.1487"), _m < exact("0.21") * _r],
             within=3,
             digits=12,
             bends=3,
@@ -281,8 +284,35 @@ def the_stars_just_below_the_jump_are_lighter_than_0_1487():
 
 
 @theorem
-def the_star_at_the_jump_is_about_0_2_compact():
-    """Central pressure 0.195 to 0.2, the heaviest stars: mass 0.1486 to 0.1514, compactness 0.1991 to 0.2017."""
+def the_stars_just_below_the_jump_are_lighter_than_0_1487():
+    """Central pressure 0.19 to 0.195: the mass is below 0.1487 and the compactness is below 0.21."""
+    return handed_over(
+        the_stars_just_below_the_jump_are_lighter_than_0_1487_at_the_centre,
+        the_stars_just_below_the_jump_are_lighter_than_0_1487_outward,
+    )
+
+
+@theorem
+def the_star_at_the_jump_is_about_0_2_compact_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("0.195"), exact("0.2")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_star_at_the_jump_is_about_0_2_compact_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("0.195"), exact("0.2")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -295,8 +325,8 @@ def the_star_at_the_jump_is_about_0_2_compact():
                 _p == 0,
                 _m > exact("0.1486"),
                 _m < exact("0.1514"),
-                _m / _r > exact("0.1991"),
-                _m / _r < exact("0.2017"),
+                _m > exact("0.1991") * _r,
+                _m < exact("0.2017") * _r,
             ],
             within=3,
             digits=12,
@@ -305,8 +335,39 @@ def the_star_at_the_jump_is_about_0_2_compact():
 
 
 @theorem
-def the_stars_just_above_the_jump_are_less_compact_than_0_21():
-    """Central pressure 0.2006 to 0.22: the compactness is below 0.21."""
+def the_star_at_the_jump_is_about_0_2_compact():
+    """Central pressure 0.195 to 0.2, the heaviest stars: mass 0.1486 to 0.1514, compactness 0.1991 to 0.2017."""
+    return handed_over(
+        the_star_at_the_jump_is_about_0_2_compact_at_the_centre,
+        the_star_at_the_jump_is_about_0_2_compact_outward,
+    )
+
+
+@theorem
+def the_stars_just_above_the_jump_are_less_compact_than_0_21_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in _JUST_ABOVE:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        lp, hp, lm, hm = _start_errors(pb, 5)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(5),
+                clock=_r,
+                series=_series(5),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def the_stars_just_above_the_jump_are_less_compact_than_0_21_to_the_jump():
+    """The core, from the radius 1/100 down to the jump."""
+
     for pa, pb, r_lo, r_hi, m_lo, m_hi in _JUST_ABOVE:
         pa, pb = exact(pa), exact(pb)
         r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
@@ -330,12 +391,22 @@ def the_stars_just_above_the_jump_are_less_compact_than_0_21():
                 digits=12,
                 bends=3,
             )
-        # The outer layer, from the jump to the surface, starting anywhere in that box.
+    return True
+
+
+@theorem
+def the_stars_just_above_the_jump_are_less_compact_than_0_21_through_the_outer_layer():
+    """The outer layer, from the jump to the surface, from the box that the core ends in."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in _JUST_ABOVE:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
         with given(_r > 0, _r - 2 * _m > 0):
             reaches(
                 _tov(1),
                 start=[_p == exact("0.2"), _r >= r_lo, _r <= r_hi, _m >= m_lo, _m <= m_hi],
-                goal=[_p == 0, _m / _r < exact("0.21")],
+                goal=[_p == 0, _m < exact("0.21") * _r],
                 within=3,
                 digits=12,
                 bends=3,
@@ -344,8 +415,42 @@ def the_stars_just_above_the_jump_are_less_compact_than_0_21():
 
 
 @theorem
-def the_third_family_is_lighter_than_0_1486():
-    """Central pressure 0.22 to 50: the mass is below 0.1486."""
+def the_stars_just_above_the_jump_are_less_compact_than_0_21():
+    """Central pressure 0.2006 to 0.22: the compactness is below 0.21."""
+    return handed_over(
+        the_stars_just_above_the_jump_are_less_compact_than_0_21_at_the_centre,
+        handed_over(
+            the_stars_just_above_the_jump_are_less_compact_than_0_21_to_the_jump,
+            the_stars_just_above_the_jump_are_less_compact_than_0_21_through_the_outer_layer,
+        ),
+    )
+
+
+@theorem
+def the_third_family_is_lighter_than_0_1486_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in _THIRD:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        lp, hp, lm, hm = _start_errors(pb, 5)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(5),
+                clock=_r,
+                series=_series(5),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def the_third_family_is_lighter_than_0_1486_to_the_jump():
+    """The core, from the radius 1/100 down to the jump."""
+
     for pa, pb, r_lo, r_hi, m_lo, m_hi in _THIRD:
         pa, pb = exact(pa), exact(pb)
         r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
@@ -369,7 +474,17 @@ def the_third_family_is_lighter_than_0_1486():
                 digits=12,
                 bends=3,
             )
-        # The outer layer, from the jump to the surface, starting anywhere in that box.
+    return True
+
+
+@theorem
+def the_third_family_is_lighter_than_0_1486_through_the_outer_layer():
+    """The outer layer, from the jump to the surface, from the box that the core ends in."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in _THIRD:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
         with given(_r > 0, _r - 2 * _m > 0):
             reaches(
                 _tov(1),
@@ -383,8 +498,44 @@ def the_third_family_is_lighter_than_0_1486():
 
 
 @theorem
-def a_third_family_star_is_more_compact_than_0_2558():
-    """Central pressure 2.99 to 3.01: the compactness is above 0.2558, below 0.2566, and the mass is 0.1251 to 0.1253."""
+def the_third_family_is_lighter_than_0_1486():
+    """Central pressure 0.22 to 50: the mass is below 0.1486."""
+    return handed_over(
+        the_third_family_is_lighter_than_0_1486_at_the_centre,
+        handed_over(
+            the_third_family_is_lighter_than_0_1486_to_the_jump,
+            the_third_family_is_lighter_than_0_1486_through_the_outer_layer,
+        ),
+    )
+
+
+@theorem
+def a_third_family_star_is_more_compact_than_0_2558_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("2.99", "3.01", "0.367130", "0.367350", "0.100960", "0.101230")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        lp, hp, lm, hm = _start_errors(pb, 5)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(5),
+                clock=_r,
+                series=_series(5),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def a_third_family_star_is_more_compact_than_0_2558_to_the_jump():
+    """The core, from the radius 1/100 down to the jump."""
+
     for pa, pb, r_lo, r_hi, m_lo, m_hi in [
         ("2.99", "3.01", "0.367130", "0.367350", "0.100960", "0.101230")
     ]:
@@ -410,15 +561,27 @@ def a_third_family_star_is_more_compact_than_0_2558():
                 digits=12,
                 bends=3,
             )
-        # The outer layer, from the jump to the surface, starting anywhere in that box.
+    return True
+
+
+@theorem
+def a_third_family_star_is_more_compact_than_0_2558_through_the_outer_layer():
+    """The outer layer, from the jump to the surface, from the box that the core ends in."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("2.99", "3.01", "0.367130", "0.367350", "0.100960", "0.101230")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
         with given(_r > 0, _r - 2 * _m > 0):
             reaches(
                 _tov(1),
                 start=[_p == exact("0.2"), _r >= r_lo, _r <= r_hi, _m >= m_lo, _m <= m_hi],
                 goal=[
                     _p == 0,
-                    _m / _r > exact("0.2558"),
-                    _m / _r < exact("0.2566"),
+                    _m > exact("0.2558") * _r,
+                    _m < exact("0.2566") * _r,
                     _m > exact("0.1251"),
                     _m < exact("0.1253"),
                 ],
@@ -430,8 +593,44 @@ def a_third_family_star_is_more_compact_than_0_2558():
 
 
 @theorem
-def the_mass_below_central_pressure_3_is_less_than_0_12506():
-    """Central pressure 2.95 to 2.98: the mass is below 0.12506."""
+def a_third_family_star_is_more_compact_than_0_2558():
+    """Central pressure 2.99 to 3.01: the compactness is above 0.2558, below 0.2566, and the mass is 0.1251 to 0.1253."""
+    return handed_over(
+        a_third_family_star_is_more_compact_than_0_2558_at_the_centre,
+        handed_over(
+            a_third_family_star_is_more_compact_than_0_2558_to_the_jump,
+            a_third_family_star_is_more_compact_than_0_2558_through_the_outer_layer,
+        ),
+    )
+
+
+@theorem
+def the_mass_below_central_pressure_3_is_less_than_0_12506_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("2.95", "2.98", "0.366700", "0.367040", "0.100430", "0.100840")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        lp, hp, lm, hm = _start_errors(pb, 5)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(5),
+                clock=_r,
+                series=_series(5),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def the_mass_below_central_pressure_3_is_less_than_0_12506_to_the_jump():
+    """The core, from the radius 1/100 down to the jump."""
+
     for pa, pb, r_lo, r_hi, m_lo, m_hi in [
         ("2.95", "2.98", "0.366700", "0.367040", "0.100430", "0.100840")
     ]:
@@ -457,7 +656,19 @@ def the_mass_below_central_pressure_3_is_less_than_0_12506():
                 digits=12,
                 bends=3,
             )
-        # The outer layer, from the jump to the surface, starting anywhere in that box.
+    return True
+
+
+@theorem
+def the_mass_below_central_pressure_3_is_less_than_0_12506_through_the_outer_layer():
+    """The outer layer, from the jump to the surface, from the box that the core ends in."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("2.95", "2.98", "0.366700", "0.367040", "0.100430", "0.100840")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
         with given(_r > 0, _r - 2 * _m > 0):
             reaches(
                 _tov(1),
@@ -471,8 +682,44 @@ def the_mass_below_central_pressure_3_is_less_than_0_12506():
 
 
 @theorem
-def the_mass_above_central_pressure_3_is_more_than_0_12532():
-    """Central pressure 3.02 to 3.05: the mass is above 0.12532."""
+def the_mass_below_central_pressure_3_is_less_than_0_12506():
+    """Central pressure 2.95 to 2.98: the mass is below 0.12506."""
+    return handed_over(
+        the_mass_below_central_pressure_3_is_less_than_0_12506_at_the_centre,
+        handed_over(
+            the_mass_below_central_pressure_3_is_less_than_0_12506_to_the_jump,
+            the_mass_below_central_pressure_3_is_less_than_0_12506_through_the_outer_layer,
+        ),
+    )
+
+
+@theorem
+def the_mass_above_central_pressure_3_is_more_than_0_12532_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("3.02", "3.05", "0.367440", "0.367760", "0.101350", "0.101750")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        lp, hp, lm, hm = _start_errors(pb, 5)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(5),
+                clock=_r,
+                series=_series(5),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def the_mass_above_central_pressure_3_is_more_than_0_12532_to_the_jump():
+    """The core, from the radius 1/100 down to the jump."""
+
     for pa, pb, r_lo, r_hi, m_lo, m_hi in [
         ("3.02", "3.05", "0.367440", "0.367760", "0.101350", "0.101750")
     ]:
@@ -498,7 +745,19 @@ def the_mass_above_central_pressure_3_is_more_than_0_12532():
                 digits=12,
                 bends=3,
             )
-        # The outer layer, from the jump to the surface, starting anywhere in that box.
+    return True
+
+
+@theorem
+def the_mass_above_central_pressure_3_is_more_than_0_12532_through_the_outer_layer():
+    """The outer layer, from the jump to the surface, from the box that the core ends in."""
+
+    for pa, pb, r_lo, r_hi, m_lo, m_hi in [
+        ("3.02", "3.05", "0.367440", "0.367760", "0.101350", "0.101750")
+    ]:
+        pa, pb = exact(pa), exact(pb)
+        r_lo, r_hi, m_lo, m_hi = exact(r_lo), exact(r_hi), exact(m_lo), exact(m_hi)
+        # The core, down to the jump at p = 1/5: where it ends is in the box (r, m) below.
         with given(_r > 0, _r - 2 * _m > 0):
             reaches(
                 _tov(1),
@@ -509,3 +768,15 @@ def the_mass_above_central_pressure_3_is_more_than_0_12532():
                 bends=3,
             )
     return True
+
+
+@theorem
+def the_mass_above_central_pressure_3_is_more_than_0_12532():
+    """Central pressure 3.02 to 3.05: the mass is above 0.12532."""
+    return handed_over(
+        the_mass_above_central_pressure_3_is_more_than_0_12532_at_the_centre,
+        handed_over(
+            the_mass_above_central_pressure_3_is_more_than_0_12532_to_the_jump,
+            the_mass_above_central_pressure_3_is_more_than_0_12532_through_the_outer_layer,
+        ),
+    )

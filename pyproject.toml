@@ -16,7 +16,8 @@ package = false
 
 [tool.uv.sources]
 # Main, not PyPI: the proofs here need prover features as they land upstream.
-totum = { git = "https://github.com/tinyhumansai/totum", branch = "main" }
+# Temporary: the branches that add `emerges` and `handed_over` (tinyhumansai/totum#638 and #637, merged locally).
+totum = { path = "/home/ubuntu/work/totum/worktrees/kp-integration" }
 
 [tool.ruff]
 line-length = 100
