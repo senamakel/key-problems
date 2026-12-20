@@ -20,3 +20,5 @@ totum = { git = "https://github.com/tinyhumansai/totum", branch = "main" }
 
 [tool.ruff]
 line-length = 100
+# Exploration scripts are kept as their authors ran them; only proofs are held to lint.
+extend-exclude = ["problems/*/scripts"]
