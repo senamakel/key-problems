@@ -40,7 +40,7 @@ explore = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "totum", git = "https://github.com/tinyhumansai/totum?branch=main" }]
+requires-dist = [{ name = "totum", git = "https://github.com/tinyhumansai/totum?branch=singular-start" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -235,4 +235,4 @@ wheels = [
 [[package]]
 name = "totum"
 version = "0.10.0"
-source = { git = "https://github.com/tinyhumansai/totum?branch=main#7d2d5b11b2ced3cc68a392f50b5567a566869fe8" }
+source = { git = "https://github.com/tinyhumansai/totum?branch=singular-start#9a3694d8c0188d782a84a0908e7ae541dace3778" }

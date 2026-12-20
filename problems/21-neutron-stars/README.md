@@ -67,13 +67,12 @@ compact than the heaviest one, by 0.05 or more.
 
 **What the proofs assume, and what is open.**
 
-* The start of each star. The centre is a singular point of the equations, so each star is
-  followed from radius 0.01, from a series with a remainder. The remainder is bounded by a paper
-  proof (`the_series_errors_are_bounded` in each program: its docstring), whose algebra Totum
-  checks over each box. The bounds appear in `totum --evidence` as `given` lines. Totum has no
-  word yet for a motion that starts at a regular singular point; that is a capability for
-  Totum itself (a contraction argument on the integral equations), and with it this assumption
-  goes away.
+* The start of each star is no longer assumed. The centre is a singular point of the equations,
+  so each star is followed from radius 0.01, from a series with a remainder. `emerges` shows
+  that the star that is regular at the centre is that series plus a remainder in a box (a
+  contraction argument on the integral equations, checked by `certificates.py`), and
+  `handed_over` starts `reaches` from that, and from the box at the jump. The old paper proof is
+  gone, and `totum --evidence` no longer lists the remainder bounds.
 * Central pressures outside the covers (below 0.05 and above 40 or 50) and, for the
   counterexample, in the sliver from 0.2 to 0.2006.
 * "Stable" is the static test, a mass that rises with central pressure. It is shown by a rise

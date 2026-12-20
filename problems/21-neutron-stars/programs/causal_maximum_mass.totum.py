@@ -15,9 +15,10 @@ y = sqrt(4 pi e0) m. Then pi is gone, and the equations are
 
 and C = y / x. The program calls x and y `r` and `m`; C is unchanged by the scale. The centre,
 x = 0, is a singular point of these equations. The star is followed from x0 = 1/100, from a
-series at the centre with an error that is bounded on paper and checked here (see
-`the_series_errors_are_bounded`). That bound is the one thing `totum --evidence` lists as
-assumed about the start of each star.
+series at the centre, and `emerges` shows that the one star that is regular at the centre is
+that series plus a remainder that it bounds (see the theorems that end in `_at_the_centre`).
+A theorem that follows the star outwards hands that over to `reaches`, so nothing about the
+start is assumed.
 
 What is proved (all over the central pressures that are listed, in units of e0):
 
@@ -156,54 +157,33 @@ _LIGHTER = [
 ]
 
 
-@theorem
-def the_series_errors_are_bounded():
-    """Series at the centre. Take k = 1 + jump, so that e = p + k near the centre, and a central
-    pressure P in the box. With A = (2P + k)(4P + k) / 3, the star has, at x0 = 1/100,
-
-        p = P - A x0^2 / 2 + ep,        m = (P + k) x0^3 / 3 - A x0^5 / 10 + em,
-
-    with ep and em between the bounds below. This is what the theorems about stars assume about
-    the start ("at the start" and `given` lines in `totum --evidence`), and this theorem checks
-    the arithmetic of its proof over the whole box. The proof, by the integral equations
-    m(x) = integral of s^2 (p + k) ds and p(x) = P - integral of p', with w = m / x^3
-    and p' = -(2p + k) x (w + p) / (1 - 2 x^2 w) (the star has p' <= 0 and 2 m < x):
-
-    1. p is not increasing, so p <= P, and m <= (P + k) x^3 / 3.
-    2. So |p'| <= x (2P + k)((P + k) / 3 + P) / (1 - 2 x^2 (P + k) / 3), and P - p <= D(x),
-       with D = (2P + k)(4P + k) x^2 / (6 (1 - 2 x^2 (P + k) / 3)). Then m >= x^3 (P + k - D) / 3.
-       (While p >= 0 this holds, and P - D(x0) > 0, so p stays above 0 up to x0.)
-    3. With those, |p'| / x lies between A_lo = (2(P - D) + k)(w_lo + P - D) and
-       A_hi = (2P + k)(w_hi + P) / (1 - 2 x0^2 w_hi), where w_hi = (P + k) / 3 and
-       w_lo = (P + k - D) / 3, all at x0. Integrating, P - A_hi x0^2 / 2 <= p <= P - A_lo x0^2 / 2,
-       and, integrating s^2 (p + k), the same with x0^3 / 3 and A x0^5 / 10 for m.
-
-    Steps 1 to 3 are on paper. The theorem below shows the four bounds hold at every P of each
-    box, which is the algebra of step 3 after A is taken out of A_hi and A_lo.
-    """
-    for pa, pb, k in [("2.0286", "2.0290", 1), ("2.0290", "2.0292", 1), ("2.0292", "2.0296", 1)] + [
-        (a, b, 1) for a, b in _LIGHTER
-    ]:
-        pa, pb = exact(pa), exact(pb)
-        lp, hp, lm, hm = _start_errors(pb, k)
-        x0 = _X0
-        with given(_pc >= pa, _pc <= pb):
-            d = (2 * _pc + k) * (4 * _pc + k) * x0**2 / (6 * (1 - 2 * x0**2 * (_pc + k) / 3))
-            a = (2 * _pc + k) * (4 * _pc + k) / 3
-            w_hi = (_pc + k) / 3
-            w_lo = (_pc + k - d) / 3
-            a_hi = (2 * _pc + k) * (w_hi + _pc) / (1 - 2 * x0**2 * w_hi)
-            a_lo = (2 * (_pc - d) + k) * (w_lo + _pc - d)
-            show(-lp - (a_hi - a) * x0**2 / 2 >= 0)
-            show(hp - (a - a_lo) * x0**2 / 2 >= 0)
-            show(-lm - (a_hi - a) * x0**5 / 10 >= 0)
-            show(hm - (a - a_lo) * x0**5 / 10 >= 0)
-    return True
+def _series(k):
+    """The series of the star at its centre, to the powers of r that its rates need."""
+    a = (2 * _pc + k) * (4 * _pc + k) / 3
+    return [(_p, _pc - a * _r**2 / 2), (_m, _r**3 * (_pc + k) / 3 - a * _r**5 / 10)]
 
 
 @theorem
-def the_most_compact_star_is_above_0_35404():
-    """The star with central pressure 2.0290 to 2.0292 is 0.30177094184 to 0.30177094192 heavy, and 0.35404 to 0.35405 compact."""
+def the_most_compact_star_is_above_0_35404_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("2.0290"), exact("2.0292")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_most_compact_star_is_above_0_35404_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("2.0290"), exact("2.0292")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -216,8 +196,8 @@ def the_most_compact_star_is_above_0_35404():
                 _p == 0,
                 _m > exact("0.30177094184"),
                 _m < exact("0.30177094192"),
-                _m / _r > exact("0.35404"),
-                _m / _r < exact("0.35405"),
+                _m > exact("0.35404") * _r,
+                _m < exact("0.35405") * _r,
             ],
             within=3,
             digits=12,
@@ -226,8 +206,35 @@ def the_most_compact_star_is_above_0_35404():
 
 
 @theorem
-def the_star_just_below_it_is_as_compact():
-    """Central pressure 2.0286 to 2.0290: the mass is below 0.30177094215, and C is 0.35403 to 0.35405."""
+def the_most_compact_star_is_above_0_35404():
+    """The star with central pressure 2.0290 to 2.0292 is 0.30177094184 to 0.30177094192 heavy, and 0.35404 to 0.35405 compact."""
+    return handed_over(
+        the_most_compact_star_is_above_0_35404_at_the_centre,
+        the_most_compact_star_is_above_0_35404_outward,
+    )
+
+
+@theorem
+def the_star_just_below_it_is_as_compact_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("2.0286"), exact("2.0290")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_star_just_below_it_is_as_compact_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("2.0286"), exact("2.0290")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -239,8 +246,8 @@ def the_star_just_below_it_is_as_compact():
             goal=[
                 _p == 0,
                 _m < exact("0.30177094215"),
-                _m / _r > exact("0.35403"),
-                _m / _r < exact("0.35405"),
+                _m > exact("0.35403") * _r,
+                _m < exact("0.35405") * _r,
             ],
             within=3,
             digits=12,
@@ -249,8 +256,35 @@ def the_star_just_below_it_is_as_compact():
 
 
 @theorem
-def the_star_just_above_it_is_as_compact():
-    """Central pressure 2.0292 to 2.0296: the mass is below 0.30177094208, and C is 0.35404 to 0.35405."""
+def the_star_just_below_it_is_as_compact():
+    """Central pressure 2.0286 to 2.0290: the mass is below 0.30177094215, and C is 0.35403 to 0.35405."""
+    return handed_over(
+        the_star_just_below_it_is_as_compact_at_the_centre,
+        the_star_just_below_it_is_as_compact_outward,
+    )
+
+
+@theorem
+def the_star_just_above_it_is_as_compact_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("2.0292"), exact("2.0296")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_star_just_above_it_is_as_compact_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("2.0292"), exact("2.0296")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -262,8 +296,8 @@ def the_star_just_above_it_is_as_compact():
             goal=[
                 _p == 0,
                 _m < exact("0.30177094208"),
-                _m / _r > exact("0.35404"),
-                _m / _r < exact("0.35405"),
+                _m > exact("0.35404") * _r,
+                _m < exact("0.35405") * _r,
             ],
             within=3,
             digits=12,
@@ -272,8 +306,37 @@ def the_star_just_above_it_is_as_compact():
 
 
 @theorem
-def no_central_pressure_between_0_05_and_40_is_heavier():
-    """Outside 2.0286 to 2.0296, every star with central pressure from 0.05 to 40 is lighter than 0.30177094184."""
+def the_star_just_above_it_is_as_compact():
+    """Central pressure 2.0292 to 2.0296: the mass is below 0.30177094208, and C is 0.35404 to 0.35405."""
+    return handed_over(
+        the_star_just_above_it_is_as_compact_at_the_centre,
+        the_star_just_above_it_is_as_compact_outward,
+    )
+
+
+@theorem
+def no_central_pressure_between_0_05_and_40_is_heavier_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb in _LIGHTER:
+        pa, pb = exact(pa), exact(pb)
+        lp, hp, lm, hm = _start_errors(pb, 1)
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(1),
+                clock=_r,
+                series=_series(1),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def no_central_pressure_between_0_05_and_40_is_heavier_outward():
+    """The star from the radius 1/100 outwards."""
+
     for pa, pb in _LIGHTER:
         pa, pb = exact(pa), exact(pb)
         lp, hp, lm, hm = _start_errors(pb, 1)
@@ -296,3 +359,12 @@ def no_central_pressure_between_0_05_and_40_is_heavier():
                 bends=3,
             )
     return True
+
+
+@theorem
+def no_central_pressure_between_0_05_and_40_is_heavier():
+    """Outside 2.0286 to 2.0296, every star with central pressure from 0.05 to 40 is lighter than 0.30177094184."""
+    return handed_over(
+        no_central_pressure_between_0_05_and_40_is_heavier_at_the_centre,
+        no_central_pressure_between_0_05_and_40_is_heavier_outward,
+    )

@@ -126,52 +126,33 @@ _COVER = [
 ]
 
 
-@theorem
-def the_series_errors_are_bounded():
-    """Series at the centre. Take k = 1 + jump, so that e = p + k near the centre, and a central
-    pressure P in the box. With A = (2P + k)(4P + k) / 3, the star has, at x0 = 1/100,
-
-        p = P - A x0^2 / 2 + ep,        m = (P + k) x0^3 / 3 - A x0^5 / 10 + em,
-
-    with ep and em between the bounds below. This is what the theorems about stars assume about
-    the start ("at the start" and `given` lines in `totum --evidence`), and this theorem checks
-    the arithmetic of its proof over the whole box. The proof, by the integral equations
-    m(x) = integral of s^2 (p + k) ds and p(x) = P - integral of p', with w = m / x^3
-    and p' = -(2p + k) x (w + p) / (1 - 2 x^2 w) (the star has p' <= 0 and 2 m < x):
-
-    1. p is not increasing, so p <= P, and m <= (P + k) x^3 / 3.
-    2. So |p'| <= x (2P + k)((P + k) / 3 + P) / (1 - 2 x^2 (P + k) / 3), and P - p <= D(x),
-       with D = (2P + k)(4P + k) x^2 / (6 (1 - 2 x^2 (P + k) / 3)). Then m >= x^3 (P + k - D) / 3.
-       (While p >= 0 this holds, and P - D(x0) > 0, so p stays above 0 up to x0.)
-    3. With those, |p'| / x lies between A_lo = (2(P - D) + k)(w_lo + P - D) and
-       A_hi = (2P + k)(w_hi + P) / (1 - 2 x0^2 w_hi), where w_hi = (P + k) / 3 and
-       w_lo = (P + k - D) / 3, all at x0. Integrating, P - A_hi x0^2 / 2 <= p <= P - A_lo x0^2 / 2,
-       and, integrating s^2 (p + k), the same with x0^3 / 3 and A x0^5 / 10 for m.
-
-    Steps 1 to 3 are on paper. The theorem below shows the four bounds hold at every P of each
-    box, which is the algebra of step 3 after A is taken out of A_hi and A_lo.
-    """
-    for pa, pb, k in [("5.209", "5.211", 1)] + [(a, b, 1) for a, b in _COVER]:
-        pa, pb = exact(pa), exact(pb)
-        lp, hp, lm, hm = _start_errors(pb, k)
-        x0 = _X0
-        with given(_pc >= pa, _pc <= pb):
-            d = (2 * _pc + k) * (4 * _pc + k) * x0**2 / (6 * (1 - 2 * x0**2 * (_pc + k) / 3))
-            a = (2 * _pc + k) * (4 * _pc + k) / 3
-            w_hi = (_pc + k) / 3
-            w_lo = (_pc + k - d) / 3
-            a_hi = (2 * _pc + k) * (w_hi + _pc) / (1 - 2 * x0**2 * w_hi)
-            a_lo = (2 * (_pc - d) + k) * (w_lo + _pc - d)
-            show(-lp - (a_hi - a) * x0**2 / 2 >= 0)
-            show(hp - (a - a_lo) * x0**2 / 2 >= 0)
-            show(-lm - (a_hi - a) * x0**5 / 10 >= 0)
-            show(hm - (a - a_lo) * x0**5 / 10 >= 0)
-    return True
+def _series(k):
+    """The series of the star at its centre, to the powers of r that its rates need."""
+    a = (2 * _pc + k) * (4 * _pc + k) / 3
+    return [(_p, _pc - a * _r**2 / 2), (_m, _r**3 * (_pc + k) / 3 - a * _r**5 / 10)]
 
 
 @theorem
-def the_peak_of_the_compactness_is_0_36376045():
-    """The star with central pressure 5.209 to 5.211 has compactness 0.36376045 to 0.36376046."""
+def the_peak_of_the_compactness_is_0_36376045_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    pa, pb = exact("5.209"), exact("5.211")
+    lp, hp, lm, hm = _start_errors(pb, 1)
+    with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+        return emerges(
+            _tov(1),
+            clock=_r,
+            series=_series(1),
+            until=_X0,
+            remainders=[(_p, _ep), (_m, _em)],
+            goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+        )
+
+
+@theorem
+def the_peak_of_the_compactness_is_0_36376045_outward():
+    """The star from the radius 1/100 outwards."""
+
     pa, pb = exact("5.209"), exact("5.211")
     lp, hp, lm, hm = _start_errors(pb, 1)
     with given(
@@ -180,7 +161,7 @@ def the_peak_of_the_compactness_is_0_36376045():
         return reaches(
             _tov(1),
             start=_centre_start(1),
-            goal=[_p == 0, _m / _r > exact("0.36376045"), _m / _r < exact("0.36376046")],
+            goal=[_p == 0, _m > exact("0.36376045") * _r, _m < exact("0.36376046") * _r],
             within=3,
             digits=12,
             bends=3,
@@ -188,8 +169,37 @@ def the_peak_of_the_compactness_is_0_36376045():
 
 
 @theorem
-def no_star_from_0_05_to_40_is_more_compact_than_0_3638():
-    """Every star of central pressure 0.05 to 40 has a compactness below 0.3638."""
+def the_peak_of_the_compactness_is_0_36376045():
+    """The star with central pressure 5.209 to 5.211 has compactness 0.36376045 to 0.36376046."""
+    return handed_over(
+        the_peak_of_the_compactness_is_0_36376045_at_the_centre,
+        the_peak_of_the_compactness_is_0_36376045_outward,
+    )
+
+
+@theorem
+def no_star_from_0_05_to_40_is_more_compact_than_0_3638_at_the_centre():
+    """The series at the centre, to the radius 1/100: what it leaves out is bounded."""
+
+    for pa, pb in _COVER:
+        pa, pb = exact(pa), exact(pb)
+        lp, hp, lm, hm = _start_errors(pb, 1)
+        with given(_pc >= pa, _pc <= pb, _r > 0, _r - 2 * _m > 0):
+            emerges(
+                _tov(1),
+                clock=_r,
+                series=_series(1),
+                until=_X0,
+                remainders=[(_p, _ep), (_m, _em)],
+                goal=[_ep >= lp, _ep <= hp, _em >= lm, _em <= hm],
+            )
+    return True
+
+
+@theorem
+def no_star_from_0_05_to_40_is_more_compact_than_0_3638_outward():
+    """The star from the radius 1/100 outwards."""
+
     for pa, pb in _COVER:
         pa, pb = exact(pa), exact(pb)
         lp, hp, lm, hm = _start_errors(pb, 1)
@@ -206,9 +216,18 @@ def no_star_from_0_05_to_40_is_more_compact_than_0_3638():
             reaches(
                 _tov(1),
                 start=_centre_start(1),
-                goal=[_p == 0, _m / _r < exact("0.3638")],
+                goal=[_p == 0, _m < exact("0.3638") * _r],
                 within=3,
                 digits=12,
                 bends=3,
             )
     return True
+
+
+@theorem
+def no_star_from_0_05_to_40_is_more_compact_than_0_3638():
+    """Every star of central pressure 0.05 to 40 has a compactness below 0.3638."""
+    return handed_over(
+        no_star_from_0_05_to_40_is_more_compact_than_0_3638_at_the_centre,
+        no_star_from_0_05_to_40_is_more_compact_than_0_3638_outward,
+    )
