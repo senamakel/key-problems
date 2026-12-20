@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.14"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pipx install uv
+      - run: uv sync
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - name: Prove every program, and check the proofs again
+        run: |
+          if find problems -name '*.totum.py' | grep -q .; then
+            uv run totum --no-sorry --proofs proofs.json problems
+          else
+            echo "No programs yet."
+          fi

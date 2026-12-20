@@ -1,0 +1,22 @@
+[project]
+name = "key-problems"
+version = "0.1.0"
+description = "Working on Ginzburg's Key Problems of Physics and Astrophysics with Totum, the language with the laws of nature built in"
+requires-python = ">=3.14"
+license = "GPL-3.0-only"
+dependencies = ["totum"]
+
+[dependency-groups]
+dev = ["ruff>=0.8", "pytest>=8"]
+# Numerical exploration only. Nothing here may enter a proof.
+explore = ["numpy", "scipy", "mpmath"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# Main, not PyPI: the proofs here need prover features as they land upstream.
+totum = { git = "https://github.com/tinyhumansai/totum", branch = "main" }
+
+[tool.ruff]
+line-length = 100
