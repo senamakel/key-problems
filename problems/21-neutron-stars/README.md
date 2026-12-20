@@ -34,9 +34,11 @@ family's most compact stable star reaches C = 0.3133. The paper never says wheth
 counts: it describes one branch ending at the maximum mass. Along that first branch, none of 3000
 random causal equations of state broke the conjecture.
 
-The stability of these third-family stars is being checked with their radial oscillation modes,
-since the rule that a star is stable where its mass rises with central pressure can fail across a
-jump in density.
+These stars are stable by their fundamental radial mode too, not only because their mass rises
+with central pressure: at central pressure 3, ω₀² = +12.3 when matter converts quickly at the
+jump and +60.8 when it converts slowly (units of ε₀; the equations and junction conditions are
+written from memory and validated on single-phase stars, where ω₀² crosses zero at the maximum
+mass).
 
 **The causal bound is two theorems, and neither is proved.** For the maximally compact matter
 p = ε − ε₀, the most compact star of all has C = 0.363760451 at central pressure 5.20997 ε₀, past

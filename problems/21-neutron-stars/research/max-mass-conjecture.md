@@ -52,3 +52,42 @@ Bigger margin: pt=1/10, D=20 (eps = 1+p below 1/10, 21+p above): C_TOV=0.13449 v
 Under any reading that includes a stable third family (twin stars), the conjecture C_max = C_TOV is false, with margins up to ~0.19 in C, even with strictly causal EOS, with one jump and two rational parameters; continuous EOS with a soft bump do the same. Under the single-branch-to-first-maximum reading, 0 violations were found in 3180 EOS. The paper's evidence is silent on twins; its Eq. (8) assumes single-valued R(M). A faithful certification target: "for EOS A there is a stable star (pc=3) with C > C of the pc=1/5 star, which is the global max-M star".
 
 Scripts: tov.py (solvers), sanity.py, scan_css.py, scan_lin.py, twin.py, one.py, converge.py, scan_rand.py, verify_rand.py, cont.py.
+
+## 7. Dynamical stability of the counterexample: fundamental radial mode (added after the static check)
+
+Numerical exploration, not a proof. The static test dM/dp_c > 0 is not sufficient across a density jump, so omega_0^2 was computed directly (radial.py, run_radial.py, run_radial_A.py in scripts/max_mass/).
+
+Equations (Chandrasekhar 1964; Gondek, Haensel & Zdunik 1997 form, G=c=1, from memory, verified by the checks below): xi = Delta r / r, Dp = Lagrangian pressure perturbation, p' = -(eps+p) g, g = (m+4 pi r^3 p)/(r(r-2m)), e^lambda = 1/(1-2m/r), Gamma p = (eps+p) c_s^2.
+- dxi/dr = -(3 xi + Dp/((eps+p) c_s^2))/r + g xi
+- dDp/dr = xi [ w2 e^(lambda-nu) (eps+p) r - 4 p' - 8 pi e^lambda (eps+p) p r + r p'^2/(eps+p) ] + Dp [ -g - 4 pi (eps+p) r e^lambda ]
+- centre: xi=1, Dp = -3 (eps+p) c_s^2; surface: Dp = 0 (imposed at p = 1e-9 p_c, error O(1e-9)); nu normalised so e^nu = 1-2M/R at the surface. omega_0^2 is the lowest root of Dp(R; w2) (scan then brentq). Unit: eps0 = 1.
+
+Junctions at the interface (my derivation; not checked against the paper's text, which I could not fetch):
+- slow conversion (fluid elements keep their phase, interface follows the fluid): xi and Dp continuous.
+- rapid conversion (interface stays at p = p_t, baryon flux through it conserved, enthalpy continuous): Dp continuous, and the displacement zeta = xi r jumps by Delta zeta = (Dp/g) [1/(eps_dense+p_t) - 1/(eps_light+p_t)] going outward (dense = inner side). This follows from Dp_side = p'_side (zeta_side - delta_interface) on each side plus (eps+p)(zeta - delta) equal on both sides. Note: it is the displacement that jumps, not "Delta xi continuous". I recall Pereira, Flores & Lugones (2018, ApJ 860, 12) giving the same two cases, but I did not re-read their exact conditions.
+- Caveat: a first attempt with a missing 1/r in the rapid junction gave positive omega^2 where dM/dp_c < 0. The validation tests below caught it and it is fixed.
+
+Validation 1, single phase p = eps - 1 (V_out.txt): omega_0^2 = 5.388, 0.668, 0.0770, **-6.9e-6**, -0.0796, -0.631, -1.797 at p_c = 1.0, 1.8, 2.0, **2.0291**, 2.06, 2.3, 3.0. It crosses zero at the mass maximum p_c = 2.02910 (slope about -2.6 per unit p_c, so the 6.9e-6 is a 3e-6 offset in p_c).
+Validation 2, EOS A rapid conversion crosses zero exactly where the static criterion says: at the M minimum (p_c about 0.94: omega^2 -0.549 at 0.9, +0.275 at 1.0) and at the third-branch M maximum (p_c = 9.0875: -1.7e-5 / +2.9e-5 at the two resolutions, i.e. zero to numerical noise). So in the rapid case the dynamical and static criteria coincide on the third branch.
+
+EOS A, omega_0^2 (eps0 units), two resolutions (rtol 1e-10, r0 1e-4 | rtol 1e-12, r0 1e-5); the two agree to about 1e-6 relative except near zero:
+
+| p_c | M | R | slow omega_0^2 | rapid omega_0^2 | dM/dp_c |
+|---|---|---|---|---|---|
+| 0.2001 (just above onset) | 0.0426855 | 0.211686 | +63.4424 / +63.4424 | -3.8802 / -3.8802 | < 0 |
+| 0.5 | 0.0328659 | 0.186823 | +107.977 / +107.977 | -3.2042 / -3.2042 | < 0 |
+| 0.9 | 0.0292693 | 0.164342 | +156.683 / +156.683 | -0.5493 / -0.5493 | < 0 |
+| 1.0 | 0.0292345 | 0.160762 | +161.288 / +161.288 | +0.27547 / +0.27546 | > 0 |
+| 2 | 0.0324903 | 0.143883 | +104.411 / +104.411 | +8.0379 / +8.0379 | > 0 |
+| **3** | 0.0353149 | 0.137843 | **+60.813 / +60.813** | **+12.312 / +12.312** | > 0 |
+| **5** | 0.0379496 | 0.131563 | **+25.884 / +25.884** | **+11.455 / +11.455** | > 0 |
+| **9** | 0.0389990 | 0.124590 | **+3.4350 / +3.4351** | **+0.2050 / +0.2051** | > 0 (tiny) |
+| 9.0875 (M peak) | 0.0389993 | 0.124475 | +3.1612 / +3.1612 | -1.7e-5 / +2.9e-5 (zero) | 0 |
+| 10 | 0.0389755 | 0.123334 | +0.5696 / +0.5697 | -2.0021 / -2.0020 | < 0 |
+| 12 | 0.0388072 | 0.121167 | -3.8590 / -3.8589 | -5.6516 / -5.6516 | < 0 |
+
+Conclusions:
+- The candidate stars p_c = 3, 5 and 9 have omega_0^2 > 0 under BOTH junctions; the margin is large at 3 and 5 (rapid 12.3 and 11.5), small at 9 (rapid 0.205, because 9 is close to the M peak). So the counterexample star at p_c = 3 (C = 0.256197 > C_TOV = 0.201659) is dynamically stable by the fundamental radial mode. Only the fundamental mode was checked, which is the one that controls loss of stability for a barotropic star.
+- Rapid conversion: stable branches are exactly dM/dp_c > 0 here (hadronic up to onset; third branch p_c in (0.94, 9.0875)). The near-onset hybrids with a small core are unstable (omega^2 < 0), as expected for Delta eps = 4 > eps_t/2 + 3 p_t/2 = 0.9.
+- Slow conversion: omega_0^2 stays positive well past dM/dp_c = 0 (through p_c = 10, root near p_c about 10.3), and near-onset hybrids are stable. So slow conversion enlarges the stable set (it only adds stars; max stable C can only rise: unstable stars up to p_c = 25.4 reach C = 0.327, but those are beyond omega^2 = 0 under either criterion).
+- Caveat: the 1/r bug above shows these junction conditions are mine; the rapid result is self-validated (zero crossings at both dM/dp_c = 0 points), the slow one is not independently validated beyond being the continuous matching.
