@@ -18,7 +18,7 @@ Compactness is C = GM/(Rc²). Three statements stand in the literature.
 | Step | Question | Status |
 | --- | --- | --- |
 | 1 | Certify the compactness of the maximally compact star, and its maximum over central pressure | done over 0.05 to 40, see Results |
-| 2 | Prove that no causal matter is more compact: reduce to an optimal-control problem and leave a finite residue for the computer | research |
+| 2 | Prove that no causal matter is more compact: reduce to an optimal-control problem and leave a finite residue for the computer | reduced to a three-variable control problem; the barrier function is still to find ([notes](research/causal-bound-proof.md)) |
 | 3 | Search equations of state with phase transitions and twin stars for a counterexample to statement 3, then certify one if found | counterexample certified, see Results |
 
 ## Results
@@ -79,6 +79,15 @@ compact than the heaviest one, by 0.05 or more.
 * "Stable" is the static test, a mass that rises with central pressure. It is shown by a rise
   between two boxes, not by a derivative, so a wiggle inside a box is not excluded. For the jump
   used, the literature says no dynamical effect changes it (Haensel, Zdunik and Schaeffer 1986).
-* Step 2 (that no causal matter is more compact) is not touched.
+  The fundamental radial mode agrees (floats): at central pressure 3, ω₀² = +12.3 when matter
+  converts quickly at the jump and +60.8 when it converts slowly, in units of e0. Those equations
+  and junction conditions were written from memory, and validated on single-phase stars, where
+  ω₀² crosses zero at the maximum mass ([report](research/max-mass-conjecture.md)).
+* Whether a stable third family counts at all: arXiv:2510.12870 describes one branch ending at
+  the maximum mass. Along that first branch, none of 3000 random causal equations of state broke
+  the conjecture (floats).
+* Step 2 (that no causal matter is more compact) is not proved. Every paper found calls the
+  causal bound unproved: Urbano & Veermäe (2018), Rezzolla & Ecker (2025), and Fujisawa et al.
+  (2015), whose argument is local ([notes](research/causal-bound-proof.md)).
 
 Each program takes about 12 minutes on one core and writes a proof file of 90 to 110 MB.
